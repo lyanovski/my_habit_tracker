@@ -252,6 +252,10 @@
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                     Ekspor Data (JSON)
                 </button>
+                <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
+                <button type="button" id="btnImportData" class="btn-secondary">
+                    Impor JSON
+                </button>
                 <button onclick="confirmResetData()" class="px-3.5 py-2 text-xs font-medium text-fail-dark bg-fail-soft border border-rose-200 rounded-lg hover:bg-rose-100 transition flex items-center gap-1.5">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     Reset Semua Data
@@ -945,6 +949,52 @@
         function escapeJs(str) {
             return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         }
+
+        const importBtn = document.getElementById('btnImportData');
+        const importInput = document.getElementById('importFileInput');
+
+        importBtn.addEventListener('click', () => {
+        importInput.value = ''; // reset agar file yang sama bisa dipilih ulang
+        importInput.click();
+        });
+
+        importInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+            const parsed = JSON.parse(event.target.result);
+
+            // Validasi format dasar file backup
+            if (!parsed || !Array.isArray(parsed.habits) || typeof parsed.logs !== 'object') {
+                alert('Format file JSON tidak valid. Pastikan file berasal dari ekspor Habit Tracker.');
+                return;
+            }
+
+            const replaceConfirm = confirm(
+                `Ditemukan ${parsed.habits.length} habit.\n\n` +
+                'Klik OK untuk MENGGANTI data saat ini dengan data dari file.\n' +
+                'Klik Cancel untuk membatalkan.'
+            );
+
+            if (!replaceConfirm) return;
+
+            // Terapkan data & simpan ke localStorage
+            habits = parsed.habits;
+            logs = parsed.logs;
+            saveData();
+            render();
+
+            alert('Data berhasil diimpor!');
+            } catch (err) {
+            console.error(err);
+            alert('Gagal membaca file JSON. Pastikan file tidak rusak.');
+            }
+        };
+        reader.readAsText(file);
+        });
 
         // Inisialisasi
         window.onload = function () {
